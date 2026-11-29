@@ -62,5 +62,8 @@ npm start
 - `index.html` — разметка;
 - `styles.css` — стили и адаптивность;
 - `app.js` — расчёт, тема, погода;
+- `sw.js` — service worker (обновления PWA);
+- `manifest.webmanifest` — манифест PWA;
+- `apple-touch-icon.png` — иконка для iPhone;
 - `server.js` — простой локальный статический сервер;
 - `favicon.svg` — иконка.
