@@ -495,7 +495,35 @@
     if (mode === '3') return { start: today, end: addDays(today, 2) };
     if (mode === '7') return { start: today, end: addDays(today, 6) };
     if (mode === 'weekend') return weekendRange();
+    if (mode === 'mon-thu') return mondayRange(3);
+    if (mode === 'fri-sun') return fridayRange();
     return null;
+  }
+
+  function weekMonday() {
+    const date = parseISODate(today);
+    if (!date) return null;
+    const day = date.getUTCDay();
+    return addDays(today, -((day + 6) % 7));
+  }
+
+  function mondayRange(offsetEnd) {
+    const monday = weekMonday();
+    if (!monday) return { start: today, end: today };
+    const thursday = addDays(monday, 3);
+    const start = today > thursday ? addDays(monday, 7) : monday;
+    return { start, end: addDays(start, offsetEnd) };
+  }
+
+  function fridayRange() {
+    const monday = weekMonday();
+    if (!monday) return { start: today, end: today };
+    const friday = addDays(monday, 4);
+    const sunday = addDays(monday, 6);
+    if (today > sunday) {
+      return { start: addDays(friday, 7), end: addDays(sunday, 7) };
+    }
+    return { start: friday > today ? friday : today, end: sunday };
   }
 
   function weekendRange() {
