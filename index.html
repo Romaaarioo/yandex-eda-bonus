@@ -130,6 +130,23 @@
             </label>
           </div>
 
+          <section class="goal-progress" id="goal-progress" aria-labelledby="goal-title">
+            <div class="goal-progress__head">
+              <h3 id="goal-title">Прогресс цели</h3>
+              <span class="goal-progress__count">
+                <strong id="goal-done">0</strong>&nbsp;из&nbsp;<span id="goal-total">100</span>
+              </span>
+            </div>
+            <input type="range" id="goal-done-range" class="goal-progress__range" min="0" max="100" step="1" value="0" aria-label="Сколько заказов уже сделано">
+            <div class="goal-progress__bar" id="goal-bar" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" aria-labelledby="goal-title">
+              <span class="goal-progress__fill" id="goal-fill"></span>
+            </div>
+            <div class="goal-progress__meta">
+              <span>Осталось: <strong id="goal-left">100</strong></span>
+              <span class="goal-progress__percent" id="goal-percent">0%</span>
+            </div>
+          </section>
+
           <section class="daily-schedule" aria-labelledby="daily-title">
             <div class="daily-schedule__head">
               <div>

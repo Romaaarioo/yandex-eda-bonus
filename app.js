@@ -53,6 +53,14 @@
     end: $('end-date'),
     orders: $('orders'),
     bonus: $('bonus'),
+    goalRange: $('goal-done-range'),
+    goalDone: $('goal-done'),
+    goalTotal: $('goal-total'),
+    goalLeft: $('goal-left'),
+    goalPercent: $('goal-percent'),
+    goalFill: $('goal-fill'),
+    goalBar: $('goal-bar'),
+    goalSection: $('goal-progress'),
     ordersPerHour: $('orders-per-hour'),
     baseRate: $('base-rate'),
     assumptionBadge: $('assumption-badge'),
@@ -102,6 +110,7 @@
   let hintTimer = null;
   let themeTimer = null;
   let dailyHours = new Map();
+  let ordersDone = 0;
   let lastDailyKey = null;
   let weatherDebounceTimer = null;
   let weatherAbort = null;
@@ -120,6 +129,7 @@
     updateDateBounds();
     bindFormEvents();
     bindQuickRanges();
+    bindGoalEvents();
     bindDailyEvents();
     bindShiftsEvents();
     renderShiftsStats();
@@ -216,6 +226,12 @@
     els.end.value = end;
     els.orders.value = String(validNumber(saved && saved.orders, DEFAULT_STATE.orders, 1, 100000));
     els.bonus.value = String(validNumber(saved && saved.bonus, DEFAULT_STATE.bonus, 0, 1000000));
+
+    const savedOrders = Number(els.orders.value);
+    const savedDone = saved ? Number(saved.ordersDone) : NaN;
+    ordersDone = Number.isFinite(savedDone)
+      ? Math.min(savedOrders, Math.max(0, Math.round(savedDone)))
+      : 0;
     els.ordersPerHour.value = String(
       validNumber(saved && saved.ordersPerHour, DEFAULT_STATE.ordersPerHour, 0.1, 100)
     );
@@ -251,6 +267,7 @@
       bonus: Number.isFinite(values.bonus) ? values.bonus : null,
       ordersPerHour: values.ordersPerHour,
       baseRate: values.baseRate,
+      ordersDone,
       dailyHours: daily,
       shiftsText: els.shiftsData ? els.shiftsData.value : DEFAULT_SHIFTS_TEXT,
     };
@@ -447,6 +464,7 @@
     syncDailySchedule(dates);
     updateAssumptions(values);
     updateQuickRangeState(values);
+    updateGoalProgress(values);
     const errors = validate(values);
     renderResult(values, errors);
     setFormError(getDateError(values));
@@ -547,6 +565,51 @@
       updateDateBounds();
       refresh();
     });
+  }
+
+  function updateGoalProgress(values) {
+    if (!els.goalRange) return;
+    const total = Number.isFinite(values.orders) && values.orders > 0
+      ? Math.round(values.orders)
+      : Math.max(1, Number(els.goalRange.max) || 1);
+
+    ordersDone = Math.min(total, Math.max(0, Math.round(ordersDone)));
+    if (Number(els.goalRange.max) !== total) els.goalRange.max = String(total);
+    if (Number(els.goalRange.value) !== ordersDone) els.goalRange.value = String(ordersDone);
+
+    const percent = total > 0 ? (ordersDone / total) * 100 : 0;
+    const left = Math.max(0, total - ordersDone);
+
+    els.goalTotal.textContent = moneyFormatter.format(total);
+    els.goalDone.textContent = moneyFormatter.format(ordersDone);
+    els.goalLeft.textContent = moneyFormatter.format(left);
+    els.goalPercent.textContent = `${formatDecimal(percent)}%`;
+    els.goalFill.style.width = `${Math.min(100, Math.max(0, percent))}%`;
+    els.goalBar.setAttribute('aria-valuemax', String(total));
+    els.goalBar.setAttribute('aria-valuenow', String(ordersDone));
+    els.goalSection.classList.toggle('is-done', total > 0 && ordersDone >= total);
+  }
+
+  function bindGoalEvents() {
+    if (!els.goalRange) return;
+
+    els.goalRange.addEventListener('input', () => {
+      const value = Number(els.goalRange.value);
+      ordersDone = Number.isFinite(value) ? Math.round(value) : 0;
+      updateGoalProgress(readForm());
+      saveState(readForm());
+    });
+
+    els.goalRange.addEventListener('wheel', (event) => {
+      event.preventDefault();
+      const step = event.shiftKey ? 10 : 1;
+      const delta = event.deltaY < 0 ? step : -step;
+      const max = Number(els.goalRange.max) || 0;
+      const next = Math.min(max, Math.max(0, (Number(els.goalRange.value) || 0) + delta));
+      if (String(next) === els.goalRange.value) return;
+      els.goalRange.value = String(next);
+      els.goalRange.dispatchEvent(new Event('input', { bubbles: true }));
+    }, { passive: false });
   }
 
   function currentDates() {
