@@ -135,6 +135,9 @@
                 <p>Сколько часов сможете работать? Максимум 12 ч в день.</p>
               </div>
               <div class="daily-presets" id="daily-presets" role="group" aria-label="Заполнить все дни">
+                <button type="button" data-hours="3">3 ч</button>
+                <button type="button" data-hours="4">4 ч</button>
+                <button type="button" data-hours="6">6 ч</button>
                 <button type="button" data-hours="8">8 ч</button>
                 <button type="button" data-hours="10">10 ч</button>
                 <button type="button" data-hours="12">12 ч</button>
@@ -246,6 +249,31 @@
       </aside>
     </div>
 
+    <section class="weather-section" id="weather" aria-labelledby="weather-title">
+      <div class="section-heading">
+        <div class="section-heading__main">
+          <p class="eyebrow">Прогноз</p>
+          <h2 id="weather-title">Погода на период</h2>
+          <p class="section-heading__sub" id="weather-subtitle">Утро 9:00 · день 14:00 · вечер 19:00</p>
+          <p class="weather-summary" id="weather-summary" hidden></p>
+        </div>
+        <div class="weather-meta">
+          <span class="location-pill location-pill--weather">
+            <svg class="icon icon--sm" aria-hidden="true"><use href="#icon-pin"></use></svg>
+            Зональная Станция
+          </span>
+          <span class="weather-updated" id="weather-updated" hidden></span>
+        </div>
+      </div>
+
+      <div class="weather-grid" id="weather-grid" aria-live="polite"></div>
+
+      <p class="weather-source">
+        Данные: <a href="https://open-meteo.com/" target="_blank" rel="noopener noreferrer">Open-Meteo</a>
+        · прогноз доступен на 16 дней вперёд
+      </p>
+    </section>
+
     <section class="card shifts-card" aria-labelledby="shifts-title">
       <div class="card__header">
         <div>
@@ -282,31 +310,6 @@
           <p class="hint" id="stats-hint">Формат строки: заработок и часы. Третьим числом можно добавить количество заказов.</p>
         </div>
       </div>
-    </section>
-
-    <section class="weather-section" id="weather" aria-labelledby="weather-title">
-      <div class="section-heading">
-        <div class="section-heading__main">
-          <p class="eyebrow">Прогноз</p>
-          <h2 id="weather-title">Погода на период</h2>
-          <p class="section-heading__sub" id="weather-subtitle">Утро 9:00 · день 14:00 · вечер 19:00</p>
-          <p class="weather-summary" id="weather-summary" hidden></p>
-        </div>
-        <div class="weather-meta">
-          <span class="location-pill location-pill--weather">
-            <svg class="icon icon--sm" aria-hidden="true"><use href="#icon-pin"></use></svg>
-            Зональная Станция
-          </span>
-          <span class="weather-updated" id="weather-updated" hidden></span>
-        </div>
-      </div>
-
-      <div class="weather-grid" id="weather-grid" aria-live="polite"></div>
-
-      <p class="weather-source">
-        Данные: <a href="https://open-meteo.com/" target="_blank" rel="noopener noreferrer">Open-Meteo</a>
-        · прогноз доступен на 16 дней вперёд
-      </p>
     </section>
   </main>
 
