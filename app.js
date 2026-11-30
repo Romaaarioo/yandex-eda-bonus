@@ -18,7 +18,46 @@
     bonus: 5000,
     ordersPerHour: 1.5,
     baseRate: 200,
+    realHours: 0,
+    realEarnings: 0,
+    ratingOrders: 0,
+    parkOrders: 300,
+    parkBonus: 10000,
+    parkOph: 1.5,
+    parkRate: 200,
   };
+  const RATING_LEVELS = [
+    {
+      key: 'bronze',
+      name: 'Бронза',
+      genitive: 'Бронзы',
+      min: 0,
+      perk: 'Базовые условия',
+    },
+    {
+      key: 'silver',
+      name: 'Серебро',
+      genitive: 'Серебра',
+      min: 100,
+      perk: '+5% к оплате на слотах',
+    },
+    {
+      key: 'gold',
+      name: 'Золото',
+      genitive: 'Золота',
+      min: 200,
+      perk: '+10% к оплате на слотах',
+    },
+    {
+      key: 'platinum',
+      name: 'Платина',
+      genitive: 'Платины',
+      min: 310,
+      perk: '+15% к оплате на слотах, промокод на Еду 300 ₽ при 5 заказах в день, отмена заказов',
+    },
+  ];
+  const MAX_RATING_ORDERS = 150;
+  const POINTS_PER_ORDER = 3;
   const MAX_RANGE_DAYS = 31;
   const WEATHER_PAST_DAYS = 92;
   const WEATHER_FUTURE_DAYS = 15;
@@ -61,6 +100,45 @@
     goalFill: $('goal-fill'),
     goalBar: $('goal-bar'),
     goalSection: $('goal-progress'),
+    realHours: $('real-hours'),
+    realEarnings: $('real-earnings'),
+    realPeriod: $('real-period'),
+    realDays: $('real-days'),
+    realOrders: $('real-orders'),
+    realHoursStat: $('real-hours-stat'),
+    realEarningsStat: $('real-earnings-stat'),
+    realRate: $('real-rate'),
+    realRateBonus: $('real-rate-bonus'),
+    realInsight: $('real-insight'),
+    realInsightTitle: $('real-insight-title'),
+    realInsightBadge: $('real-insight-badge'),
+    realInsightText: $('real-insight-text'),
+    ratingPeriod: $('rating-period'),
+    ratingLevelBadge: $('rating-level-badge'),
+    ratingPoints: $('rating-points'),
+    ratingToNext: $('rating-to-next'),
+    ratingRange: $('rating-range'),
+    ratingOrders: $('rating-orders'),
+    ratingBar: $('rating-bar'),
+    ratingFill: $('rating-fill'),
+    ratingStatus: $('rating-status'),
+    ratingLevels: $('rating-levels'),
+    parkPeriod: $('park-period'),
+    parkVerdict: $('park-verdict'),
+    parkOrders: $('park-orders'),
+    parkBonus: $('park-bonus'),
+    parkOph: $('park-oph'),
+    parkRate: $('park-rate'),
+    parkHours: $('park-hours'),
+    parkPerDay: $('park-per-day'),
+    parkDaysNeeded: $('park-days-needed'),
+    parkTotal: $('park-total'),
+    parkTotalLabel: $('park-total-label'),
+    parkInsight: $('park-insight'),
+    parkInsightTitle: $('park-insight-title'),
+    parkInsightBadge: $('park-insight-badge'),
+    parkInsightText: $('park-insight-text'),
+    parkDaysHint: $('park-days-hint'),
     ordersPerHour: $('orders-per-hour'),
     baseRate: $('base-rate'),
     assumptionBadge: $('assumption-badge'),
@@ -111,6 +189,11 @@
   let themeTimer = null;
   let dailyHours = new Map();
   let ordersDone = 0;
+  let realHours = 0;
+  let realEarnings = 0;
+  let ratingOrders = 0;
+  let ratingLevelKey = 'bronze';
+  let ratingWeekStart = null;
   let lastDailyKey = null;
   let weatherDebounceTimer = null;
   let weatherAbort = null;
@@ -130,6 +213,9 @@
     bindFormEvents();
     bindQuickRanges();
     bindGoalEvents();
+    bindRealEvents();
+    bindRatingEvents();
+    bindParkEvents();
     bindDailyEvents();
     bindShiftsEvents();
     renderShiftsStats();
@@ -248,6 +334,50 @@
     );
     els.baseRate.value = String(validNumber(saved && saved.baseRate, DEFAULT_STATE.baseRate, 0, 100000));
 
+    const savedRealHours = saved ? Number(saved.realHours) : NaN;
+    realHours = Number.isFinite(savedRealHours) ? Math.max(0, savedRealHours) : 0;
+    const savedRealEarnings = saved ? Number(saved.realEarnings) : NaN;
+    realEarnings = Number.isFinite(savedRealEarnings) ? Math.max(0, savedRealEarnings) : 0;
+    if (els.realHours) els.realHours.value = realHours > 0 ? String(realHours) : '';
+    if (els.realEarnings) els.realEarnings.value = realEarnings > 0 ? String(realEarnings) : '';
+
+    const savedRatingOrders = saved ? Number(saved.ratingOrders) : NaN;
+    const savedOrdersValue = Number.isFinite(savedRatingOrders)
+      ? Math.min(MAX_RATING_ORDERS, Math.max(0, Math.round(savedRatingOrders)))
+      : 0;
+    const ratingRange = ratingWeekRange();
+    ratingWeekStart = ratingRange.start;
+    const savedWeek = saved && typeof saved.ratingWeek === 'string' ? saved.ratingWeek : '';
+    const savedLevel = saved && RATING_LEVELS.find((level) => level.key === saved.ratingLevel);
+
+    if (savedWeek && savedWeek !== ratingRange.start) {
+      const savedLevelIndex = saved
+        ? RATING_LEVELS.findIndex((level) => level.key === saved.ratingLevel)
+        : -1;
+      ratingLevelKey = RATING_LEVELS[
+        Math.max(ratingLevelIndex(savedOrdersValue * POINTS_PER_ORDER), Math.max(0, savedLevelIndex))
+      ].key;
+      ratingOrders = 0;
+    } else {
+      ratingLevelKey = savedLevel ? savedLevel.key : 'bronze';
+      ratingOrders = savedOrdersValue;
+    }
+
+    if (els.parkOrders) {
+      els.parkOrders.value = String(
+        validNumber(saved && saved.parkOrders, DEFAULT_STATE.parkOrders, 1, 100000)
+      );
+      els.parkBonus.value = String(
+        validNumber(saved && saved.parkBonus, DEFAULT_STATE.parkBonus, 0, 1000000)
+      );
+      els.parkOph.value = String(
+        validNumber(saved && saved.parkOph, DEFAULT_STATE.parkOph, 0.1, 100)
+      );
+      els.parkRate.value = String(
+        validNumber(saved && saved.parkRate, DEFAULT_STATE.parkRate, 0, 100000)
+      );
+    }
+
     dailyHours.clear();
     if (saved && saved.dailyHours && typeof saved.dailyHours === 'object') {
       Object.entries(saved.dailyHours).forEach(([date, value]) => {
@@ -279,6 +409,15 @@
       ordersPerHour: values.ordersPerHour,
       baseRate: values.baseRate,
       ordersDone,
+      realHours,
+      realEarnings,
+      ratingOrders,
+      ratingLevel: ratingLevelKey,
+      ratingWeek: ratingWeekStart || ratingWeekRange().start,
+      parkOrders: Number(els.parkOrders ? els.parkOrders.value : DEFAULT_STATE.parkOrders) || DEFAULT_STATE.parkOrders,
+      parkBonus: Number(els.parkBonus ? els.parkBonus.value : DEFAULT_STATE.parkBonus) || 0,
+      parkOph: Number(els.parkOph ? els.parkOph.value : DEFAULT_STATE.parkOph) || DEFAULT_STATE.parkOph,
+      parkRate: Number(els.parkRate ? els.parkRate.value : DEFAULT_STATE.parkRate) || DEFAULT_STATE.parkRate,
       dailyHours: daily,
       shiftsText: els.shiftsData ? els.shiftsData.value : DEFAULT_SHIFTS_TEXT,
     };
@@ -476,6 +615,9 @@
     updateAssumptions(values);
     updateQuickRangeState(values);
     updateGoalProgress(values);
+    updateRealResult(values);
+    updateRating();
+    updatePark();
     const errors = validate(values);
     renderResult(values, errors);
     setFormError(getDateError(values));
@@ -608,6 +750,7 @@
       const value = Number(els.goalRange.value);
       ordersDone = Number.isFinite(value) ? Math.round(value) : 0;
       updateGoalProgress(readForm());
+      updateRealResult(readForm());
       saveState(readForm());
     });
 
@@ -621,6 +764,342 @@
       els.goalRange.value = String(next);
       els.goalRange.dispatchEvent(new Event('input', { bubbles: true }));
     }, { passive: false });
+  }
+
+  function bindRealEvents() {
+    if (!els.realHours || !els.realEarnings) return;
+
+    const onInput = () => {
+      realHours = Math.max(0, Number(els.realHours.value) || 0);
+      realEarnings = Math.max(0, Number(els.realEarnings.value) || 0);
+      updateRealResult(readForm());
+      saveState(readForm());
+    };
+
+    els.realHours.addEventListener('input', onInput);
+    els.realEarnings.addEventListener('input', onInput);
+  }
+
+  function updateRealResult(values) {
+    if (!els.realDays) return;
+
+    const dates = dateList(values.start, values.end);
+    const days = dates.length;
+    const total = Number.isFinite(values.orders) && values.orders > 0 ? Math.round(values.orders) : 0;
+    const done = Math.min(total || Infinity, Math.max(0, Math.round(ordersDone)));
+    const daysLeft =
+      days > 0 && values.end >= today ? Math.min(days, daysBetween(today, values.end)) : 0;
+    const dayNumber =
+      days > 0 && values.start <= today && today <= values.end
+        ? Math.min(days, daysBetween(values.start, today))
+        : 0;
+    const elapsed =
+      days > 0 && values.start <= today
+        ? Math.min(days, Math.max(0, daysBetween(values.start, today) - 1))
+        : 0;
+    const rate = realHours > 0 ? realEarnings / realHours : NaN;
+    const bonus = Number.isFinite(values.bonus) ? values.bonus : 0;
+    const rateWithBonus = realHours > 0 ? (realEarnings + bonus) / realHours : NaN;
+    const remaining = Math.max(0, total - done);
+    const needPerDay = daysLeft > 0 ? remaining / daysLeft : remaining;
+    const needHoursPerDay = needPerDay / values.ordersPerHour;
+
+    let periodSuffix = '';
+    if (days > 0) {
+      if (dayNumber > 0) periodSuffix = ` · день ${dayNumber} из ${days}`;
+      else if (today > values.end) periodSuffix = ` · ${days} ${plural(days, ['день', 'дня', 'дней'])} · завершён`;
+      else periodSuffix = ` · ${days} ${plural(days, ['день', 'дня', 'дней'])} · ещё не начался`;
+    }
+
+    els.realPeriod.textContent = days > 0
+      ? `${formatRange(values.start, values.end)}${periodSuffix}`
+      : 'Выберите период';
+    els.realDays.textContent = days > 0 ? String(elapsed) : '—';
+    els.realOrders.textContent = total > 0 ? moneyFormatter.format(done) : '—';
+    els.realHoursStat.textContent = realHours > 0 ? `${formatHours(realHours)} ч` : '—';
+    els.realEarningsStat.textContent = realHours > 0 || realEarnings > 0 ? `${formatMoney(realEarnings)} ₽` : '—';
+    els.realRate.textContent = Number.isFinite(rate) ? formatMoney(rate) : '—';
+    const bonusPossible = total > 0 && (done >= total || daysLeft > 0);
+    els.realRateBonus.textContent = bonusPossible && Number.isFinite(rateWithBonus) ? formatMoney(rateWithBonus) : '—';
+
+    if (days <= 0 || total <= 0) {
+      setBlockInsight(
+        { root: els.realInsight, title: els.realInsightTitle, badge: els.realInsightBadge, text: els.realInsightText },
+        {
+          tone: 'neutral',
+          title: 'Фактический темп',
+          badge: '',
+          text: 'Заполните параметры цели, чтобы отслеживать реальный результат.',
+        }
+      );
+      return;
+    }
+
+    if (realHours <= 0 || realEarnings <= 0) {
+      setBlockInsight(
+        { root: els.realInsight, title: els.realInsightTitle, badge: els.realInsightBadge, text: els.realInsightText },
+        {
+          tone: 'neutral',
+          title: 'Фактический темп',
+          badge: '',
+          text: 'Введите отработанные часы и заработок — покажем реальную ставку и сколько осталось до цели.',
+        }
+      );
+      return;
+    }
+
+    const rateText = `Сейчас ${formatMoney(rate)} ₽/ч, с бонусом будет ${formatMoney(rateWithBonus)} ₽/ч.`;
+
+    if (done >= total) {
+      setBlockInsight(
+        { root: els.realInsight, title: els.realInsightTitle, badge: els.realInsightBadge, text: els.realInsightText },
+        {
+          tone: 'success',
+          title: 'Цель выполнена',
+          badge: bonus > 0 ? `+${formatMoney(bonus)} ₽` : '',
+          text: `Сделано ${moneyFormatter.format(done)} из ${moneyFormatter.format(total)} заказов. Сейчас ${formatMoney(rate)} ₽/ч, с бонусом — ${formatMoney(rateWithBonus)} ₽/ч.`,
+        }
+      );
+      return;
+    }
+
+    if (daysLeft <= 0) {
+      setBlockInsight(
+        { root: els.realInsight, title: els.realInsightTitle, badge: els.realInsightBadge, text: els.realInsightText },
+        {
+          tone: 'danger',
+          title: 'Период закончился',
+          badge: `−${moneyFormatter.format(remaining)} зак.`,
+          text: `Цель не закрыта: ${moneyFormatter.format(remaining)} заказов не хватило. Сейчас ${formatMoney(rate)} ₽/ч, бонус не начислен.`,
+        }
+      );
+      return;
+    }
+
+    const feasible = needHoursPerDay <= DAILY_LIMIT + 0.01;
+    const tone = !feasible ? 'danger' : needHoursPerDay > 8 ? 'warning' : 'success';
+    const advice = feasible
+      ? `Это ${formatHours(needHoursPerDay)} ч/день — укладываетесь в лимит 12 ч.`
+      : `Это ${formatHours(needHoursPerDay)} ч/день — больше лимита 12 ч, цель не успеть.`;
+    setBlockInsight(
+      { root: els.realInsight, title: els.realInsightTitle, badge: els.realInsightBadge, text: els.realInsightText },
+      {
+        tone,
+        title: feasible ? 'До цели успеваете' : 'До цели не успеваете',
+        badge: `−${moneyFormatter.format(remaining)} зак.`,
+        text: `Осталось ${moneyFormatter.format(remaining)} заказов за ${daysLeft} ${plural(daysLeft, ['день', 'дня', 'дней'])} — ${formatDecimal(needPerDay)} зак./день. ${advice} ${rateText}`,
+      }
+    );
+  }
+
+  function setBlockInsight(block, { tone, title, badge, text }) {
+    if (!block.root) return;
+    block.root.dataset.tone = tone;
+    block.title.textContent = title;
+    block.badge.textContent = badge || '';
+    block.badge.hidden = !badge;
+    block.text.textContent = text;
+  }
+
+  function ratingWeekRange() {
+    const date = parseISODate(today);
+    if (!date) return { start: today, end: today };
+    const day = date.getUTCDay();
+    const sinceSaturday = (day + 1) % 7;
+    const start = addDays(today, -sinceSaturday);
+    return { start, end: addDays(start, 6) };
+  }
+
+  function ratingLevelIndex(points) {
+    let index = 0;
+    RATING_LEVELS.forEach((level, levelIndex) => {
+      if (points >= level.min) index = levelIndex;
+    });
+    return index;
+  }
+
+  function updateRating() {
+    if (!els.ratingRange) return;
+
+    const range = ratingWeekRange();
+    if (ratingWeekStart && ratingWeekStart !== range.start) {
+      const earnedIndex = ratingLevelIndex(ratingOrders * POINTS_PER_ORDER);
+      const lockedIndex = RATING_LEVELS.findIndex((level) => level.key === ratingLevelKey);
+      ratingLevelKey = RATING_LEVELS[Math.max(earnedIndex, Math.max(0, lockedIndex))].key;
+      ratingOrders = 0;
+      ratingWeekStart = range.start;
+      saveState(readForm());
+    } else if (!ratingWeekStart) {
+      ratingWeekStart = range.start;
+    }
+
+    const points = ratingOrders * POINTS_PER_ORDER;
+    const maxPoints = RATING_LEVELS[RATING_LEVELS.length - 1].min;
+    const lockedIndex = Math.max(0, RATING_LEVELS.findIndex((level) => level.key === ratingLevelKey));
+    const projectedIndex = ratingLevelIndex(points);
+    const targetIndex = Math.max(lockedIndex, projectedIndex);
+    const current = RATING_LEVELS[lockedIndex];
+    const locked = current;
+    const projected = RATING_LEVELS[projectedIndex];
+    const next = RATING_LEVELS[targetIndex + 1] || null;
+
+    if (els.ratingStatus) {
+      if (projectedIndex === lockedIndex) {
+        els.ratingStatus.textContent = `Сейчас действует ${locked.name}. Со следующей субботы сохранится.`;
+      } else if (projectedIndex > lockedIndex) {
+        els.ratingStatus.textContent = `Сейчас действует ${locked.name}. Со следующей субботы — ${projected.name}.`;
+      } else {
+        els.ratingStatus.textContent = `Сейчас действует ${locked.name}. Для сохранения нужно ${locked.min} баллов.`;
+      }
+    }
+
+    els.ratingPeriod.textContent = `${formatRange(range.start, range.end)} · баллы с субботы по пятницу`;
+    els.ratingPoints.textContent = moneyFormatter.format(points);
+    els.ratingOrders.textContent = moneyFormatter.format(ratingOrders);
+    els.ratingLevelBadge.textContent = current.name;
+    els.ratingRange.value = String(ratingOrders);
+    els.ratingBar.setAttribute('aria-valuemin', '0');
+    els.ratingBar.setAttribute('aria-valuemax', String(Math.max(next ? next.min : maxPoints, points)));
+    els.ratingBar.setAttribute('aria-valuenow', String(points));
+
+    let percent = 100;
+    if (next) {
+      const needPoints = Math.max(0, next.min - points);
+      const needOrders = Math.ceil(needPoints / POINTS_PER_ORDER);
+      percent = (points / next.min) * 100;
+      els.ratingToNext.textContent = `До ${next.genitive} — ${needPoints} ${plural(needPoints, ['балл', 'балла', 'баллов'])} · ${needOrders} ${plural(needOrders, ['заказ', 'заказа', 'заказов'])}`;
+    } else {
+      els.ratingToNext.textContent = projectedIndex > lockedIndex
+        ? `Со следующей субботы — ${projected.name}`
+        : 'Максимальный уровень';
+    }
+    els.ratingFill.style.width = `${Math.min(100, Math.max(0, percent))}%`;
+
+    if (els.ratingLevels) {
+      els.ratingLevels.querySelectorAll('.rating-level').forEach((item) => {
+        const key = item.dataset.level;
+        const levelIndex = RATING_LEVELS.findIndex((level) => level.key === key);
+        const isCurrent = levelIndex === lockedIndex;
+        const isProjected = levelIndex === projectedIndex && projectedIndex !== lockedIndex;
+        item.classList.toggle('is-current', isCurrent);
+        item.classList.toggle('is-projected', isProjected);
+        item.classList.toggle('is-passed', levelIndex < lockedIndex);
+        if (isProjected) item.title = 'Уровень со следующей субботы';
+        else item.removeAttribute('title');
+      });
+      const card = document.getElementById('rating-card');
+      if (card) card.dataset.level = current.key;
+    }
+  }
+
+  function bindRatingEvents() {
+    if (!els.ratingRange) return;
+
+    els.ratingRange.addEventListener('input', () => {
+      const value = Number(els.ratingRange.value);
+      ratingOrders = Number.isFinite(value)
+        ? Math.min(MAX_RATING_ORDERS, Math.max(0, Math.round(value)))
+        : 0;
+      updateRating();
+      saveState(readForm());
+    });
+
+    els.ratingRange.addEventListener('wheel', (event) => {
+      event.preventDefault();
+      const step = event.shiftKey ? 10 : 1;
+      const delta = event.deltaY < 0 ? step : -step;
+      const next = Math.min(MAX_RATING_ORDERS, Math.max(0, ratingOrders + delta));
+      if (next === ratingOrders) return;
+      els.ratingRange.value = String(next);
+      els.ratingRange.dispatchEvent(new Event('input', { bubbles: true }));
+    }, { passive: false });
+  }
+
+  function parkWeekRange() {
+    const monday = weekMonday();
+    if (!monday) return { start: today, end: today };
+    return { start: monday, end: addDays(monday, 6) };
+  }
+
+  function readParkValues() {
+    const num = (input, fallback, min) => {
+      if (!input) return fallback;
+      const value = Number(String(input.value).replace(',', '.'));
+      return Number.isFinite(value) ? Math.max(min, value) : fallback;
+    };
+    return {
+      orders: Math.round(num(els.parkOrders, DEFAULT_STATE.parkOrders, 1)),
+      bonus: num(els.parkBonus, DEFAULT_STATE.parkBonus, 0),
+      ordersPerHour: num(els.parkOph, DEFAULT_STATE.parkOph, 0.1),
+      baseRate: num(els.parkRate, DEFAULT_STATE.parkRate, 0),
+    };
+  }
+
+  function updatePark() {
+    if (!els.parkOrders) return;
+
+    const park = readParkValues();
+    const range = parkWeekRange();
+    const totalDays = 7;
+    const daysLeft = Math.max(1, Math.min(totalDays, daysBetween(today, range.end)));
+    const hours = park.orders / park.ordersPerHour;
+    const perDay = hours / daysLeft;
+    const daysAtLimit = Math.ceil(hours / DAILY_LIMIT);
+    const maxOrders = Math.floor(daysLeft * DAILY_LIMIT * park.ordersPerHour);
+    const feasible = perDay <= DAILY_LIMIT + 0.01;
+    const basePay = hours * park.baseRate;
+    const total = basePay + (feasible ? park.bonus : 0);
+    const effective = hours > 0 ? total / hours : NaN;
+
+    els.parkPeriod.textContent = `${formatRange(range.start, range.end)} · понедельник — воскресенье`;
+    els.parkDaysHint.textContent = `До конца недели — ${daysLeft} ${plural(daysLeft, ['день', 'дня', 'дней'])}. Неделя задания: понедельник — воскресенье.`;
+    els.parkHours.textContent = `${formatHours(hours)} ч`;
+    els.parkPerDay.textContent = `${formatHours(perDay)} ч`;
+    els.parkDaysNeeded.textContent = `${daysAtLimit} ${plural(daysAtLimit, ['день', 'дня', 'дней'])}`;
+    els.parkTotal.textContent = Number.isFinite(total) ? `${formatMoney(total)} ₽` : '—';
+    els.parkTotalLabel.textContent = feasible ? 'Итог с бонусом' : 'Без бонуса';
+    els.parkVerdict.textContent = feasible ? 'Выполнимо' : 'Невыполнимо';
+    els.parkVerdict.className = `badge ${feasible ? 'is-success' : 'is-danger'}`;
+
+    const rateText = feasible
+      ? ` Итог ${formatMoney(total)} ₽ — ${formatMoney(effective)} ₽/ч с бонусом.`
+      : ` Без бонуса ${formatMoney(basePay)} ₽ — ${formatMoney(park.baseRate)} ₽/ч.`;
+
+    if (feasible) {
+      const tone = perDay > 8 ? 'warning' : 'success';
+      setBlockInsight(
+        { root: els.parkInsight, title: els.parkInsightTitle, badge: els.parkInsightBadge, text: els.parkInsightText },
+        {
+          tone,
+          title: perDay > 8 ? 'Выполнимо, но плотно' : 'Задание выполнимо',
+          badge: `${formatHours(perDay)} ч/день`,
+          text: `Нужно ${formatHours(hours)} ч за ${daysLeft} ${plural(daysLeft, ['день', 'дня', 'дней'])} — по ${formatHours(perDay)} ч в день.${rateText}`,
+        }
+      );
+      return;
+    }
+
+    const shortage = park.orders - maxOrders;
+    setBlockInsight(
+      { root: els.parkInsight, title: els.parkInsightTitle, badge: els.parkInsightBadge, text: els.parkInsightText },
+      {
+        tone: 'danger',
+        title: 'Задание невыполнимо',
+        badge: `${formatHours(perDay)} ч/день`,
+        text: `Нужно ${formatHours(hours)} ч за ${daysLeft} ${plural(daysLeft, ['день', 'дня', 'дней'])} — по ${formatHours(perDay)} ч в день, это больше лимита 12 ч. По 12 ч в день успеете ${moneyFormatter.format(maxOrders)} заказов: не хватает ${moneyFormatter.format(shortage)} — это ещё ${Math.max(1, daysAtLimit - daysLeft)} ${plural(Math.max(1, daysAtLimit - daysLeft), ['день', 'дня', 'дней'])} по 12 ч.${rateText}`,
+      }
+    );
+  }
+
+  function bindParkEvents() {
+    if (!els.parkOrders) return;
+    [els.parkOrders, els.parkBonus, els.parkOph, els.parkRate].forEach((input) => {
+      if (!input) return;
+      input.addEventListener('input', () => {
+        updatePark();
+        saveState(readForm());
+      });
+    });
   }
 
   function currentDates() {

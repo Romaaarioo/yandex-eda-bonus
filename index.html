@@ -77,7 +77,7 @@
     <section class="intro">
       <p class="eyebrow"><span class="eyebrow__dot"></span>Планирование смены</p>
       <h1>Сколько стоит<br><span class="text-gradient">ваш бонус?</span></h1>
-      <p class="intro__lead">Введите цель и срок — покажем, сколько часов придётся работать, сколько выйдет за период и какая получится ставка в час. Укажите доступные часы по дням — проверим, реально ли успеть. Внизу — погода на каждый день.</p>
+      <p class="intro__lead">Введите цель и срок — покажем, сколько часов придётся работать, сколько выйдет за период и какая получится ставка в час. Укажите доступные часы по дням — проверим, реально ли успеть. Дальше — фактический результат, погода, рейтинг и бонус от парка.</p>
     </section>
 
     <div class="workspace">
@@ -135,23 +135,6 @@
               </span>
             </label>
           </div>
-
-          <section class="goal-progress" id="goal-progress" aria-labelledby="goal-title">
-            <div class="goal-progress__head">
-              <h3 id="goal-title">Прогресс цели</h3>
-              <span class="goal-progress__count">
-                <strong id="goal-done">0</strong>&nbsp;из&nbsp;<span id="goal-total">100</span>
-              </span>
-            </div>
-            <input type="range" id="goal-done-range" class="goal-progress__range" min="0" max="100" step="1" value="0" aria-label="Сколько заказов уже сделано">
-            <div class="goal-progress__bar" id="goal-bar" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" aria-labelledby="goal-title">
-              <span class="goal-progress__fill" id="goal-fill"></span>
-            </div>
-            <div class="goal-progress__meta">
-              <span>Осталось: <strong id="goal-left">100</strong></span>
-              <span class="goal-progress__percent" id="goal-percent">0%</span>
-            </div>
-          </section>
 
           <section class="daily-schedule" aria-labelledby="daily-title">
             <div class="daily-schedule__head">
@@ -274,6 +257,89 @@
       </aside>
     </div>
 
+    <section class="card real-card" id="real-card" aria-labelledby="real-title">
+      <div class="card__header">
+        <div>
+          <h2 id="real-title">Реальный результат</h2>
+          <p id="real-period">Факт по текущей цели</p>
+        </div>
+        <span class="live-badge"><span class="live-badge__dot"></span>факт</span>
+      </div>
+
+      <div class="real-layout">
+        <section class="goal-progress" id="goal-progress" aria-labelledby="goal-title">
+          <div class="goal-progress__head">
+            <h3 id="goal-title">Прогресс цели</h3>
+            <span class="goal-progress__count">
+              <strong id="goal-done">0</strong>&nbsp;из&nbsp;<span id="goal-total">100</span>
+            </span>
+          </div>
+          <input type="range" id="goal-done-range" class="goal-progress__range" min="0" max="100" step="1" value="0" aria-label="Сколько заказов уже сделано">
+          <div class="goal-progress__bar" id="goal-bar" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" aria-labelledby="goal-title">
+            <span class="goal-progress__fill" id="goal-fill"></span>
+          </div>
+          <div class="goal-progress__meta">
+            <span>Осталось: <strong id="goal-left">100</strong></span>
+            <span class="goal-progress__percent" id="goal-percent">0%</span>
+          </div>
+          <p class="goal-progress__hint">Крутите ползунок или используйте колёсико мыши — вводить число не нужно.</p>
+        </section>
+
+        <div class="real-inputs">
+          <label class="field">
+            <span class="field__label">Отработано часов</span>
+            <span class="field__control">
+              <input type="number" id="real-hours" name="realHours" inputmode="decimal" min="0" step="0.5" placeholder="0">
+              <span class="field__suffix">ч</span>
+            </span>
+          </label>
+          <label class="field">
+            <span class="field__label">Заработок за это время</span>
+            <span class="field__control">
+              <input type="number" id="real-earnings" name="realEarnings" inputmode="decimal" min="0" step="10" placeholder="0">
+              <span class="field__suffix">₽</span>
+            </span>
+          </label>
+        </div>
+      </div>
+
+      <div class="stats-grid real-stats">
+        <div class="stat">
+          <span class="stat__label">Прошло дней</span>
+          <strong id="real-days">—</strong>
+        </div>
+        <div class="stat">
+          <span class="stat__label">Сделано заказов</span>
+          <strong id="real-orders">—</strong>
+        </div>
+        <div class="stat">
+          <span class="stat__label">Отработано часов</span>
+          <strong id="real-hours-stat">—</strong>
+        </div>
+        <div class="stat">
+          <span class="stat__label">Заработано</span>
+          <strong id="real-earnings-stat">—</strong>
+        </div>
+        <div class="stat">
+          <span class="stat__label">Сейчас ₽/ч</span>
+          <strong id="real-rate">—</strong>
+        </div>
+        <div class="stat">
+          <span class="stat__label">С бонусом ₽/ч</span>
+          <strong id="real-rate-bonus">—</strong>
+        </div>
+      </div>
+
+      <div class="insight" id="real-insight" data-tone="neutral">
+        <div class="insight__head">
+          <span class="insight__dot" aria-hidden="true"></span>
+          <strong class="insight__title" id="real-insight-title">Фактический темп</strong>
+          <span class="insight__badge" id="real-insight-badge"></span>
+        </div>
+        <p id="real-insight-text">Введите отработанные часы и заработок, чтобы увидеть реальную ставку.</p>
+      </div>
+    </section>
+
     <section class="weather-section" id="weather" aria-labelledby="weather-title">
       <div class="section-heading">
         <div class="section-heading__main">
@@ -333,6 +399,146 @@
           </div>
           <button class="apply-button" id="apply-stats" type="button">Подставить в расчёт</button>
           <p class="hint" id="stats-hint">Формат строки: заработок и часы. Третьим числом можно добавить количество заказов.</p>
+        </div>
+      </div>
+    </section>
+
+    <section class="card rating-card" id="rating-card" aria-labelledby="rating-title">
+      <div class="card__header">
+        <div>
+          <h2 id="rating-title">Рейтинг</h2>
+          <p id="rating-period">Баллы с субботы по пятницу</p>
+        </div>
+        <span class="badge" id="rating-level-badge">Бронза</span>
+      </div>
+
+      <div class="rating-layout">
+        <div class="rating-main">
+          <div class="rating-score">
+            <span class="rating-score__value" id="rating-points">0</span>
+            <span class="rating-score__unit">баллов</span>
+            <span class="rating-score__note" id="rating-to-next">До Серебра — 100 баллов</span>
+          </div>
+
+          <label class="rating-slider">
+            <span class="field__label">Заказов за период рейтинга</span>
+            <span class="rating-slider__control">
+              <input type="range" id="rating-range" min="0" max="150" step="1" value="0" aria-label="Сколько заказов сделано за период рейтинга">
+              <strong id="rating-orders">0</strong>
+            </span>
+          </label>
+
+          <div class="rating-bar" id="rating-bar" role="progressbar" aria-valuemin="0" aria-valuemax="310" aria-valuenow="0" aria-labelledby="rating-title">
+            <span class="rating-bar__fill" id="rating-fill"></span>
+          </div>
+          <p class="rating-status" id="rating-status">Сейчас действует Бронза.</p>
+          <p class="hint rating-hint">1 заказ = 3 балла. Крутите ползунок или используйте колёсико мыши. В субботу баллы обнуляются, а уровень назначается по итогам недели.</p>
+        </div>
+
+        <div class="rating-levels" id="rating-levels">
+          <div class="rating-level" data-level="bronze">
+            <div class="rating-level__head">
+              <span class="rating-level__name">Бронза</span>
+              <span class="rating-level__points">0</span>
+            </div>
+            <p class="rating-level__perk">Базовые условия</p>
+          </div>
+          <div class="rating-level" data-level="silver">
+            <div class="rating-level__head">
+              <span class="rating-level__name">Серебро</span>
+              <span class="rating-level__points">100</span>
+            </div>
+            <p class="rating-level__perk">+5% к оплате на слотах</p>
+          </div>
+          <div class="rating-level" data-level="gold">
+            <div class="rating-level__head">
+              <span class="rating-level__name">Золото</span>
+              <span class="rating-level__points">200</span>
+            </div>
+            <p class="rating-level__perk">+10% к оплате на слотах</p>
+          </div>
+          <div class="rating-level" data-level="platinum">
+            <div class="rating-level__head">
+              <span class="rating-level__name">Платина</span>
+              <span class="rating-level__points">310</span>
+            </div>
+            <p class="rating-level__perk">+15% к оплате на слотах, промокод на Еду 300 ₽ при 5 заказах в день, отмена заказов</p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="card park-card" id="park-card" aria-labelledby="park-title">
+      <div class="card__header">
+        <div>
+          <h2 id="park-title">Бонус от парка</h2>
+          <p id="park-period">Понедельник — воскресенье</p>
+        </div>
+        <span class="badge" id="park-verdict">—</span>
+      </div>
+
+      <div class="park-layout">
+        <div class="park-inputs">
+          <div class="fields-grid">
+            <label class="field field--compact">
+              <span class="field__label">Нужно заказов</span>
+              <span class="field__control">
+                <input type="number" id="park-orders" inputmode="numeric" min="1" step="1" value="300">
+                <span class="field__suffix">заказов</span>
+              </span>
+            </label>
+            <label class="field field--compact">
+              <span class="field__label">Бонус от парка</span>
+              <span class="field__control">
+                <input type="number" id="park-bonus" inputmode="numeric" min="0" step="100" value="10000">
+                <span class="field__suffix">₽</span>
+              </span>
+            </label>
+            <label class="field field--compact">
+              <span class="field__label">Заказов в час</span>
+              <span class="field__control">
+                <input type="number" id="park-oph" inputmode="decimal" min="0.1" step="0.1" value="1.5">
+                <span class="field__suffix">/ч</span>
+              </span>
+            </label>
+            <label class="field field--compact">
+              <span class="field__label">Ставка</span>
+              <span class="field__control">
+                <input type="number" id="park-rate" inputmode="numeric" min="0" step="10" value="200">
+                <span class="field__suffix">₽/ч</span>
+              </span>
+            </label>
+          </div>
+          <p class="hint" id="park-days-hint">До конца недели — 7 дней.</p>
+        </div>
+
+        <div class="park-summary">
+          <div class="stats-grid park-stats">
+            <div class="stat">
+              <span class="stat__label">Нужно часов</span>
+              <strong id="park-hours">—</strong>
+            </div>
+            <div class="stat">
+              <span class="stat__label">В день</span>
+              <strong id="park-per-day">—</strong>
+            </div>
+            <div class="stat">
+              <span class="stat__label">Дней по 12 ч</span>
+              <strong id="park-days-needed">—</strong>
+            </div>
+            <div class="stat">
+              <span class="stat__label" id="park-total-label">Итог с бонусом</span>
+              <strong id="park-total">—</strong>
+            </div>
+          </div>
+          <div class="insight" id="park-insight" data-tone="neutral">
+            <div class="insight__head">
+              <span class="insight__dot" aria-hidden="true"></span>
+              <strong class="insight__title" id="park-insight-title">Проверка задания</strong>
+              <span class="insight__badge" id="park-insight-badge"></span>
+            </div>
+            <p id="park-insight-text">Введите параметры задания, чтобы проверить, реально ли его выполнить за неделю.</p>
+          </div>
         </div>
       </div>
     </section>
