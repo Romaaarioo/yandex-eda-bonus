@@ -1,5 +1,5 @@
 /* Сначала сеть, кеш — только запасной вариант. Обновления приходят сами. */
-const CACHE = 'yandex-eda:v1';
+const CACHE = 'yandex-eda:v2';
 const ASSETS = [
   './',
   'index.html',

@@ -13,7 +13,7 @@
   <meta name="mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="default">
   <meta name="apple-mobile-web-app-title" content="Бонус">
-  <link rel="stylesheet" href="styles.css">
+  <link rel="stylesheet" href="styles.css?v=20261201">
 </head>
 <body>
   <svg class="icon-sprite" aria-hidden="true">
@@ -533,6 +533,7 @@
           </div>
 
           <div class="park-money">
+            <span id="park-bonus-earnings-label" hidden></span>
             <div class="park-money__row" id="park-base-row">
               <span class="park-money__label">В час + заработок с бонусом парка</span>
               <strong class="park-money__value" id="park-base-earnings">—</strong>
@@ -566,6 +567,6 @@
     <div class="noscript">Для расчёта и прогноза нужен JavaScript.</div>
   </noscript>
 
-  <script src="app.js" defer></script>
+  <script src="app.js?v=20261201" defer></script>
 </body>
 </html>
