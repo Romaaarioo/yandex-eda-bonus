@@ -1331,6 +1331,7 @@ summary {
   color: var(--text-secondary);
   font-size: 11.5px;
   line-height: 1.45;
+  white-space: pre-line;
 }
 
 .insight[data-tone="success"] {
@@ -1809,6 +1810,50 @@ summary {
 
 .park-stats {
   margin-top: 0;
+}
+
+.park-money {
+  margin-top: 12px;
+  border: 1px solid var(--border);
+  border-radius: 16px;
+  overflow: hidden;
+  background: var(--input-bg);
+}
+
+.park-money__row {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 10px 13px;
+}
+
+.park-money__row + .park-money__row {
+  border-top: 1px solid var(--border);
+}
+
+.park-money__label {
+  color: var(--text-secondary);
+  font-size: 11.5px;
+  line-height: 1.35;
+}
+
+.park-money__value {
+  flex: none;
+  color: var(--text);
+  font-size: 13.5px;
+  font-weight: 650;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: -0.02em;
+  white-space: nowrap;
+}
+
+.park-money__row.is-muted .park-money__value {
+  color: var(--text-tertiary);
+}
+
+.park-money__row.is-muted .park-money__label {
+  color: var(--text-tertiary);
 }
 
 .park-summary .insight {

@@ -132,8 +132,12 @@
     parkHours: $('park-hours'),
     parkPerDay: $('park-per-day'),
     parkDaysNeeded: $('park-days-needed'),
-    parkTotal: $('park-total'),
-    parkTotalLabel: $('park-total-label'),
+    parkOrdersPerDay: $('park-orders-per-day'),
+    parkBaseRow: $('park-base-row'),
+    parkBonusRow: $('park-bonus-row'),
+    parkBaseEarnings: $('park-base-earnings'),
+    parkBonusEarnings: $('park-bonus-earnings'),
+    parkBonusEarningsLabel: $('park-bonus-earnings-label'),
     parkInsight: $('park-insight'),
     parkInsightTitle: $('park-insight-title'),
     parkInsightBadge: $('park-insight-badge'),
@@ -887,7 +891,11 @@
         tone,
         title: feasible ? 'До цели успеваете' : 'До цели не успеваете',
         badge: `−${moneyFormatter.format(remaining)} зак.`,
-        text: `Осталось ${moneyFormatter.format(remaining)} заказов за ${daysLeft} ${plural(daysLeft, ['день', 'дня', 'дней'])} — ${formatDecimal(needPerDay)} зак./день. ${advice} ${rateText}`,
+        text: [
+          `Осталось ${moneyFormatter.format(remaining)} заказов за ${daysLeft} ${plural(daysLeft, ['день', 'дня', 'дней'])} — по ${formatDecimal(needPerDay)} зак./день.`,
+          advice,
+          rateText,
+        ].join('\n'),
       }
     );
   }
@@ -1048,16 +1056,27 @@
     const maxOrders = Math.floor(daysLeft * DAILY_LIMIT * park.ordersPerHour);
     const feasible = perDay <= DAILY_LIMIT + 0.01;
     const basePay = hours * park.baseRate;
-    const total = basePay + (feasible ? park.bonus : 0);
+    const bonusPay = basePay + park.bonus;
+    const total = feasible ? bonusPay : basePay;
     const effective = hours > 0 ? total / hours : NaN;
+    const potentialEffective = hours > 0 ? bonusPay / hours : NaN;
 
     els.parkPeriod.textContent = `${formatRange(range.start, range.end)} · понедельник — воскресенье`;
     els.parkDaysHint.textContent = `До конца недели — ${daysLeft} ${plural(daysLeft, ['день', 'дня', 'дней'])}. Неделя задания: понедельник — воскресенье.`;
     els.parkHours.textContent = `${formatHours(hours)} ч`;
     els.parkPerDay.textContent = `${formatHours(perDay)} ч`;
     els.parkDaysNeeded.textContent = `${daysAtLimit} ${plural(daysAtLimit, ['день', 'дня', 'дней'])}`;
-    els.parkTotal.textContent = Number.isFinite(total) ? `${formatMoney(total)} ₽` : '—';
-    els.parkTotalLabel.textContent = feasible ? 'Итог с бонусом' : 'Без бонуса';
+    els.parkOrdersPerDay.textContent = `${formatDecimal(park.orders / daysLeft)} зак.`;
+    els.parkBaseEarnings.textContent = Number.isFinite(basePay)
+      ? `${formatMoney(park.baseRate)} ₽/ч · ${formatMoney(basePay)} ₽`
+      : '—';
+    els.parkBonusEarnings.textContent = Number.isFinite(potentialEffective)
+      ? `${formatMoney(potentialEffective)} ₽/ч · ${formatMoney(bonusPay)} ₽`
+      : '—';
+    els.parkBonusEarningsLabel.textContent = feasible
+      ? 'В час + заработок с бонусом'
+      : 'В час + с бонусом (если успеете)';
+    if (els.parkBonusRow) els.parkBonusRow.classList.toggle('is-muted', !feasible);
     els.parkVerdict.textContent = feasible ? 'Выполнимо' : 'Невыполнимо';
     els.parkVerdict.className = `badge ${feasible ? 'is-success' : 'is-danger'}`;
 
