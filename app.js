@@ -137,7 +137,7 @@
     parkBonusRow: $('park-bonus-row'),
     parkBaseEarnings: $('park-base-earnings'),
     parkBonusEarnings: $('park-bonus-earnings'),
-    parkBonusEarningsLabel: $('park-bonus-earnings-label'),
+    parkMoneyHint: $('park-money-hint'),
     parkInsight: $('park-insight'),
     parkInsightTitle: $('park-insight-title'),
     parkInsightBadge: $('park-insight-badge'),
@@ -621,7 +621,7 @@
     updateGoalProgress(values);
     updateRealResult(values);
     updateRating();
-    updatePark();
+    updatePark(values);
     const errors = validate(values);
     renderResult(values, errors);
     setFormError(getDateError(values));
@@ -1043,10 +1043,12 @@
     };
   }
 
-  function updatePark() {
+  function updatePark(values) {
     if (!els.parkOrders) return;
 
     const park = readParkValues();
+    const mainBonusRaw = values ? values.bonus : readForm().bonus;
+    const mainBonus = Number.isFinite(mainBonusRaw) ? Math.max(0, mainBonusRaw) : 0;
     const range = parkWeekRange();
     const totalDays = 7;
     const daysLeft = Math.max(1, Math.min(totalDays, daysBetween(today, range.end)));
@@ -1056,10 +1058,10 @@
     const maxOrders = Math.floor(daysLeft * DAILY_LIMIT * park.ordersPerHour);
     const feasible = perDay <= DAILY_LIMIT + 0.01;
     const basePay = hours * park.baseRate;
-    const bonusPay = basePay + park.bonus;
-    const total = feasible ? bonusPay : basePay;
-    const effective = hours > 0 ? total / hours : NaN;
-    const potentialEffective = hours > 0 ? bonusPay / hours : NaN;
+    const withParkBonus = basePay + park.bonus;
+    const withBothBonuses = basePay + mainBonus + park.bonus;
+    const rateWithPark = hours > 0 ? withParkBonus / hours : NaN;
+    const rateWithBoth = hours > 0 ? withBothBonuses / hours : NaN;
 
     els.parkPeriod.textContent = `${formatRange(range.start, range.end)} · понедельник — воскресенье`;
     els.parkDaysHint.textContent = `До конца недели — ${daysLeft} ${plural(daysLeft, ['день', 'дня', 'дней'])}. Неделя задания: понедельник — воскресенье.`;
@@ -1067,21 +1069,24 @@
     els.parkPerDay.textContent = `${formatHours(perDay)} ч`;
     els.parkDaysNeeded.textContent = `${daysAtLimit} ${plural(daysAtLimit, ['день', 'дня', 'дней'])}`;
     els.parkOrdersPerDay.textContent = `${formatDecimal(park.orders / daysLeft)} зак.`;
-    els.parkBaseEarnings.textContent = Number.isFinite(basePay)
-      ? `${formatMoney(park.baseRate)} ₽/ч · ${formatMoney(basePay)} ₽`
+    els.parkBaseEarnings.textContent = Number.isFinite(rateWithPark)
+      ? `${formatMoney(rateWithPark)} ₽/ч · ${formatMoney(withParkBonus)} ₽`
       : '—';
-    els.parkBonusEarnings.textContent = Number.isFinite(potentialEffective)
-      ? `${formatMoney(potentialEffective)} ₽/ч · ${formatMoney(bonusPay)} ₽`
+    els.parkBonusEarnings.textContent = Number.isFinite(rateWithBoth)
+      ? `${formatMoney(rateWithBoth)} ₽/ч · ${formatMoney(withBothBonuses)} ₽`
       : '—';
-    els.parkBonusEarningsLabel.textContent = feasible
-      ? 'В час + заработок с бонусом'
-      : 'В час + с бонусом (если успеете)';
+    if (els.parkBaseRow) els.parkBaseRow.classList.toggle('is-muted', !feasible);
     if (els.parkBonusRow) els.parkBonusRow.classList.toggle('is-muted', !feasible);
+    if (els.parkMoneyHint) {
+      els.parkMoneyHint.textContent = feasible
+        ? `Вторая строка дополнительно учитывает бонус из «Параметров»${mainBonus > 0 ? ` — ${formatMoney(mainBonus)} ₽` : ''}.`
+        : 'Задание невыполнимо — бонус парка не начисляется. Суммы с бонусами показаны для сравнения.';
+    }
     els.parkVerdict.textContent = feasible ? 'Выполнимо' : 'Невыполнимо';
     els.parkVerdict.className = `badge ${feasible ? 'is-success' : 'is-danger'}`;
 
     const rateText = feasible
-      ? ` Итог ${formatMoney(total)} ₽ — ${formatMoney(effective)} ₽/ч с бонусом.`
+      ? ` Итог ${formatMoney(withParkBonus)} ₽ — ${formatMoney(rateWithPark)} ₽/ч с бонусом парка.`
       : ` Без бонуса ${formatMoney(basePay)} ₽ — ${formatMoney(park.baseRate)} ₽/ч.`;
 
     if (feasible) {
